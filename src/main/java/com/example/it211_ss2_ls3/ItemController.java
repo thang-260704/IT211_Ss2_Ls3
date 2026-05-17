@@ -1,64 +1,82 @@
 package com.example.it211_ss2_ls3;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.HashMap;
+import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/items")
+@RequestMapping("/api/items")
 public class ItemController {
 
+    private final Map<Long, Item> items = new HashMap<>();
+    private Long currentId = 1L;
 
-    private final AtomicLong nextId = new AtomicLong(1);
-    private final List<Item> items = new ArrayList<>(List.of(new Item(nextId.getAndIncrement(), "Mặt hàng mẫu", 10, 50000.0)));
+    public ItemController() {
+        Item item1 = new Item(currentId++, "Milk", 50, 25000.0);
+        Item item2 = new Item(currentId++, "Bread", 30, 15000.0);
 
-    // GET by ID: Trả về 200 nếu thấy, 404 nếu không thấy
-    @GetMapping(value = "/{id}", produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
-    public ResponseEntity<Item> getItemById(@PathVariable Long id) {
-        return items.stream()
-                .filter(item -> item.getId().equals(id))
-                .findFirst()
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.status(HttpStatus.NOT_FOUND).build());
+        items.put(item1.getId(), item1);
+        items.put(item2.getId(), item2);
     }
 
-    // POST: Tạo mới, trả về 201 Created
-    @PostMapping(consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+    @GetMapping(
+            value = "/{id}",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE}
+    )
+    public ResponseEntity<Item> getItemById(@PathVariable Long id) {
+        Item item = items.get(id);
+
+        if (item == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+
+        return ResponseEntity.ok(item);
+    }
+
+    @PostMapping(
+            consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE},
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE}
+    )
     public ResponseEntity<Item> createItem(@RequestBody Item item) {
-        item.setId(nextId.getAndIncrement());
-        items.add(item);
+        item.setId(currentId++);
+        items.put(item.getId(), item);
+
         return ResponseEntity.status(HttpStatus.CREATED).body(item);
     }
 
-    // PUT: Cập nhật, trả về 200 nếu thành công, 404 nếu ID không tồn tại
-    @PutMapping("/{id}")
-    public ResponseEntity<Item> updateItem(@PathVariable Long id, @RequestBody Item itemUpdates) {
-        Optional<Item> existingItem = items.stream()
-                .filter(item -> item.getId().equals(id))
-                .findFirst();
+    @PutMapping(
+            value = "/{id}",
+            consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE},
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE}
+    )
+    public ResponseEntity<Item> updateItem(@PathVariable Long id, @RequestBody Item updatedItem) {
+        Item existingItem = items.get(id);
 
-        if (existingItem.isPresent()) {
-            Item item = existingItem.get();
-            item.setName(itemUpdates.getName());
-            item.setQuantity(itemUpdates.getQuantity());
-            item.setPrice(itemUpdates.getPrice());
-            return ResponseEntity.ok(item);
+        if (existingItem == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+
+        existingItem.setName(updatedItem.getName());
+        existingItem.setQuantity(updatedItem.getQuantity());
+        existingItem.setPrice(updatedItem.getPrice());
+
+        return ResponseEntity.ok(existingItem);
     }
 
-    // DELETE: Trả về 204 nếu thành công, 404 nếu ID không tồn tại
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteItem(@PathVariable Long id) {
-        boolean removed = items.removeIf(item -> item.getId().equals(id));
-        if (removed) {
-            return ResponseEntity.noContent().build(); // Status 204
+        Item existingItem = items.get(id);
+
+        if (existingItem == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+
+        items.remove(id);
+
+        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 }
