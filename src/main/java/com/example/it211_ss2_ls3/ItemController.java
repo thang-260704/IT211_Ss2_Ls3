@@ -9,18 +9,15 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/items")
+@RequestMapping("/api/v1/items")
 public class ItemController {
 
     private final Map<Long, Item> items = new HashMap<>();
     private Long currentId = 1L;
 
     public ItemController() {
-        Item item1 = new Item(currentId++, "Milk", 50, 25000.0);
-        Item item2 = new Item(currentId++, "Bread", 30, 15000.0);
-
-        items.put(item1.getId(), item1);
-        items.put(item2.getId(), item2);
+        Item item = new Item(currentId++, "Mặt hàng mẫu", 10, 50000.0);
+        items.put(item.getId(), item);
     }
 
     @GetMapping(
@@ -77,6 +74,6 @@ public class ItemController {
 
         items.remove(id);
 
-        return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
+        return ResponseEntity.noContent().build();
     }
 }
